@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estimateur de coût — Construction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#F8F6F2;
+  --surface:#FFFFFF;
+  --border:#E4DDD4;
+  --border-light:#EDE8E1;
+  --text:#1A1916;
+  --muted:#8A837A;
+  --accent:#7C5C38;
+  --accent-light:#F2EBE1;
+  --accent-dim:#A07A52;
+  --dark:#12110E;
+  --dark-surface:#1C1A16;
+  --dark-border:rgba(255,255,255,0.1);
+  --green:#2A5C45;
+  --green-light:#E8F2EC;
+}
+
+body{
+  font-family:'Outfit',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  font-weight:300;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+
+.wrap{max-width:940px;margin:0 auto;padding:56px 28px 72px}
+
+.header{
+  text-align:center;
+  padding-bottom:40px;
+  margin-bottom:40px;
+  border-bottom:1px solid var(--border);
+}
+
+.header-eyebrow{
+  font-size:11px;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  color:var(--accent);
+  font-weight:400;
+  margin-bottom:14px;
+  display:block;
+}
+
+.header h1{
+  font-family:'Cormorant Garamond',serif;
+  font-size:44px;
+  font-weight:300;
+  color:var(--text);
+  line-height:1.15;
+  margin-bottom:10px;
+  letter-spacing:-0.3px;
+}
+
+.header h1 em{
+  font-style:italic;
+  color:var(--accent-dim);
+}
+
+.header p{
+  font-size:14px;
+  color:var(--muted);
+  max-width:520px;
+  margin:0 auto;
+  letter-spacing:0.2px;
+}
+
+.two-col{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0;
+  border:1px solid var(--border);
+  background:var(--surface);
+  margin-bottom:0;
+}
+
+.col{padding:36px 32px}
+.col+.col{border-left:1px solid var(--border)}
+
+.section-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:20px;
+  font-weight:400;
+  color:var(--text);
+  margin-bottom:28px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--border-light);
+  letter-spacing:0.2px;
+}
+
+.field{margin-bottom:28px}
+.field:last-child{margin-bottom:0}
+
+.field-label{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  margin-bottom:12px;
+}
+
+.field-label span:first-child{
+  font-size:11px;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+  color:var(--muted);
+  font-weight:400;
+}
+
+.field-label .val{
+  font-family:'Cormorant Garamond',serif;
+  font-size:22px;
+  font-weight:400;
+  color:var(--text);
+  letter-spacing:0;
+  text-transform:none;
+  line-height:1;
+}
+
+.field-label .val em{
+  font-family:'Outfit',sans-serif;
+  font-style:normal;
+  font-size:12px;
+  font-weight:300;
+  color:var(--muted);
+  margin-left:2px;
+}
+
+input[type=range]{
+  -webkit-appearance:none;
+  width:100%;
+  height:1.5px;
+  background:var(--border);
+  outline:none;
+  cursor:pointer;
+  border-radius:0;
+  margin:4px 0;
+  position:relative;
+}
+
+input[type=range]::-webkit-slider-runnable-track{
+  height:1.5px;
+  background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--pct,30%),var(--border) var(--pct,30%),var(--border) 100%);
+  border-radius:0;
+}
+
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  background:var(--surface);
+  border:1.5px solid var(--accent);
+  cursor:pointer;
+  margin-top:-7px;
+  transition:transform .15s,box-shadow .15s;
+  box-shadow:0 1px 6px rgba(124,92,56,.15);
+}
+
+input[type=range]::-webkit-slider-thumb:hover{
+  transform:scale(1.25);
+  box-shadow:0 1px 10px rgba(124,92,56,.25);
+}
+
+input[type=range]::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;
+  background:var(--surface);border:1.5px solid var(--accent);
+  cursor:pointer;border-box:unset;box-shadow:none;
+}
+
+input[type=range]::-moz-range-track{
+  height:1.5px;background:var(--border);border-radius:0;
+}
+
+input[type=range]::-moz-range-progress{
+  height:1.5px;background:var(--accent);border-radius:0;
+}
+
+.range-bounds{
+  display:flex;justify-content:space-between;
+  font-size:11px;color:var(--muted);margin-top:6px;
+}
+
+.pills{display:flex;gap:7px;flex-wrap:wrap}
+
+.pill{
+  padding:7px 14px;
+  font-size:12px;
+  letter-spacing:0.5px;
+  border:1px solid var(--border);
+  cursor:pointer;
+  transition:all .15s;
+  background:transparent;
+  color:var(--muted);
+  font-family:'Outfit',sans-serif;
+  font-weight:400;
+  border-radius:0;
+  text-align:center;
+  user-select:none;
+}
+
+.pill:hover{border-color:var(--accent-dim);color:var(--accent)}
+
+.pill.on{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fff;
+  font-weight:400;
+}
+
+.pill.on:hover{background:var(--accent-dim);border-color:var(--accent-dim)}
+
+.divider{height:1px;background:var(--border-light);margin:24px 0}
+
+.full-col{
+  background:var(--surface);
+  border-left:1px solid var(--border);
+  border-right:1px solid var(--border);
+  padding:28px 32px;
+  border-top:1px solid var(--border);
+}
+
+.inline-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+
+.result-block{
+  background:var(--dark);
+  padding:36px 32px 28px;
+  border-left:1px solid rgba(255,255,255,.06);
+  border-right:1px solid rgba(255,255,255,.06);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+
+.result-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:14px;
+  font-weight:300;
+  color:rgba(255,255,255,.45);
+  letter-spacing:2px;
+  text-transform:uppercase;
+  margin-bottom:28px;
+}
+
+.result-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:rgba(255,255,255,.07);
+  margin-bottom:1px;
+}
+
+.result-cell{
+  background:var(--dark-surface);
+  padding:20px 18px;
+}
+
+.result-cell-label{
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:1.2px;
+  color:rgba(255,255,255,.35);
+  margin-bottom:10px;
+  line-height:1.4;
+}
+
+.result-cell-range{
+  font-family:'Cormorant Garamond',serif;
+  font-size:20px;
+  font-weight:400;
+  color:rgba(255,255,255,.85);
+  line-height:1.2;
+}
+
+.result-cell-range .unit{
+  font-family:'Outfit',sans-serif;
+  font-size:11px;
+  font-weight:300;
+  color:rgba(255,255,255,.35);
+  display:block;
+  margin-top:3px;
+  letter-spacing:0.3px;
+}
+
+.result-total{
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:20px;
+  background:var(--accent);
+  padding:22px 20px;
+  margin-top:1px;
+}
+
+.result-total-label{
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  color:rgba(255,255,255,.75);
+  margin-bottom:3px;
+}
+
+.result-total-sub{
+  font-size:12px;
+  color:rgba(255,255,255,.55);
+  font-weight:300;
+}
+
+.result-total-value{
+  font-family:'Cormorant Garamond',serif;
+  font-size:38px;
+  font-weight:400;
+  color:#fff;
+  line-height:1;
+  text-align:right;
+  white-space:nowrap;
+}
+
+.result-total-value small{
+  font-family:'Outfit',sans-serif;
+  font-size:14px;
+  font-weight:300;
+  opacity:.7;
+  vertical-align:middle;
+  margin-left:4px;
+}
+
+.result-note{
+  padding:16px 20px;
+  background:rgba(0,0,0,.25);
+  margin-top:1px;
+  font-size:11px;
+  color:rgba(255,255,255,.28);
+  line-height:1.7;
+  letter-spacing:0.2px;
+}
+
+.result-note strong{color:rgba(255,255,255,.45);font-weight:400}
+
+.tag-list{
+  display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;
+}
+
+.tag{
+  font-size:10px;
+  letter-spacing:0.8px;
+  text-transform:uppercase;
+  padding:4px 10px;
+  border:1px solid var(--border);
+  color:var(--muted);
+  border-radius:0;
+}
+
+.tag.active{
+  border-color:var(--green);
+  color:var(--green);
+  background:var(--green-light);
+}
+
+.archi-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 14px;
+  background:var(--accent-light);
+  border:1px solid var(--border);
+  font-size:12px;color:var(--accent);
+  letter-spacing:0.3px;
+  margin-top:8px;
+  width:100%;
+}
+
+.archi-badge strong{
+  font-family:'Cormorant Garamond',serif;
+  font-size:20px;font-weight:500;color:var(--accent);
+  font-style:italic;margin-right:2px;
+}
+
+.slash{color:var(--border);margin:0 4px}
+
+@media(max-width:680px){
+  .two-col{grid-template-columns:1fr}
+  .col+.col{border-left:none;border-top:1px solid var(--border)}
+  .result-grid{grid-template-columns:1fr 1fr}
+  .result-total{grid-template-columns:1fr}
+  .result-total-value{text-align:left;font-size:28px}
+  .inline-grid{grid-template-columns:1fr}
+  .header h1{font-size:32px}
+  .wrap{padding:36px 16px 56px}
+}
+
+@media(max-width:420px){
+  .result-grid{grid-template-columns:1fr}
+  .pills .pill{font-size:11px;padding:7px 11px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <span class="header-eyebrow">Outil d'estimation</span>
+    <h1>Coût d'une opération <em>clos couvert</em></h1>
+    <p>Paramétrez votre projet pour obtenir une fourchette indicative de coûts. Les valeurs sont exprimées hors taxes.</p>
+  </div>
+
+  <div class="two-col">
+    <!-- Colonne gauche : Programme & Dimensions -->
+    <div class="col">
+      <div class="section-title">Programme & dimensions</div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Type de programme</span>
+        </div>
+        <div class="pills" id="type-pills">
+          <button class="pill on" data-val="maison">Maison individuelle</button>
+          <button class="pill" data-val="collectif">Logement collectif</button>
+          <button class="pill" data-val="tertiaire">Tertiaire / Commerce</button>
+          <button class="pill" data-val="erp">ERP / Équipement</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Surface de plancher</span>
+          <div class="val"><span id="surface-val">180</span><em>m²</em></div>
+        </div>
+        <input type="range" id="surface" min="30" max="1000" step="5" value="180">
+        <div class="range-bounds"><span>30 m²</span><span>1 000 m²</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Nombre de niveaux</span>
+          <div class="val"><span id="niveaux-val">2</span><em>niveaux</em></div>
+        </div>
+        <input type="range" id="niveaux" min="1" max="5" step="1" value="2">
+        <div class="range-bounds"><span>R+0</span><span>R+4</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Zone géographique</span>
+        </div>
+        <div class="pills" id="zone-pills">
+          <button class="pill on" data-val="province">Province</button>
+          <button class="pill" data-val="idf">Île-de-France</button>
+          <button class="pill" data-val="difficile">Zone difficile</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonne droite : Prestation & Architecte -->
+    <div class="col">
+      <div class="section-title">Prestation & maîtrise d'œuvre</div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Niveau de prestation</span>
+        </div>
+        <div class="pills" id="presta-pills">
+          <button class="pill on" data-val="eco">Économique</button>
+          <button class="pill" data-val="standard">Standard</button>
+          <button class="pill" data-val="premium">Premium</button>
+          <button class="pill" data-val="luxe">Haut de gamme</button>
+        </div>
+        <div class="tag-list" id="presta-tags"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Complexité architecturale</span>
+        </div>
+        <div class="pills" id="complexite-pills">
+          <button class="pill on" data-val="simple">Simple</button>
+          <button class="pill" data-val="moderee">Modérée</button>
+          <button class="pill" data-val="complexe">Complexe</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Mission architecte</span>
+        </div>
+        <div class="pills" id="mission-pills">
+          <button class="pill on" data-val="partielle">Mission partielle</button>
+          <button class="pill" data-val="complete">Mission complète</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Honoraires estimés</span>
+        </div>
+        <div class="archi-badge" id="archi-range">
+          <strong id="archi-pct">8 – 10 %</strong>
+          <span>du montant travaux HT</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Études & frais annexes</span>
+          <div class="val"><span id="etudes-val">3</span><em>%</em></div>
+        </div>
+        <input type="range" id="etudes" min="2" max="8" step="0.5" value="3">
+        <div class="range-bounds"><span>Minimal</span><span>Complet</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Résultats -->
+  <div class="result-block">
+    <div class="result-title">Estimation indicative — hors taxes</div>
+
+    <div class="result-grid">
+      <div class="result-cell">
+        <div class="result-cell-label">Clos couvert</div>
+        <div class="result-cell-range" id="r-cc">
+          —
+          <span class="unit">€/m² • total</span>
+        </div>
+      </div>
+      <div class="result-cell">
+        <div class="result-cell-label">Tous corps d'état</div>
+        <div class="result-cell-range" id="r-tcc">
+          —
+          <span class="unit">€/m² • total</span>
+        </div>
+      </div>
+      <div class="result-cell">
+        <div class="result-cell-label">Honoraires architecte</div>
+        <div class="result-cell-range" id="r-archi">
+          —
+          <span class="unit">HT</span>
+        </div>
+      </div>
+      <div class="result-cell">
+        <div class="result-cell-label">Études & frais annexes</div>
+        <div class="result-cell-range" id="r-etudes">
+          —
+          <span class="unit">HT</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-total">
+      <div>
+        <div class="result-total-label">Coût total de l'opération</div>
+        <div class="result-total-sub" id="r-detail">—</div>
+      </div>
+      <div class="result-total-value" id="r-total">—</div>
+    </div>
+
+    <div class="result-note">
+      <strong>Avertissement :</strong> Ces estimations sont purement indicatives et basées sur des ratios moyens du marché français (données 2024–2025). Elles ne sauraient se substituer à une étude de faisabilité, à des métrés précis ou à des consultations d'entreprises. Les prix s'entendent hors taxe, hors terrain, hors VRD et hors raccordements. Une variation de ± 20 % est à anticiper selon les spécificités du projet. <strong>Consultez un architecte pour une estimation fiable.</strong>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const PRIX_CC = {
+  maison:   { eco:[460,600],  standard:[600,800],   premium:[800,1080],  luxe:[1080,1580] },
+  collectif:{ eco:[660,860],  standard:[860,1110],  premium:[1110,1460], luxe:[1460,2000] },
+  tertiaire:{ eco:[530,730],  standard:[730,980],   premium:[980,1330],  luxe:[1330,1900] },
+  erp:      { eco:[760,980],  standard:[980,1280],  premium:[1280,1680], luxe:[1680,2300] }
+};
+
+const RATIO_SO = { eco:1.25, standard:1.35, premium:1.50, luxe:1.75 };
+
+const HONORAIRES = {
+  simple:   { partielle:[0.08,0.10], complete:[0.10,0.13] },
+  moderee:  { partielle:[0.10,0.12], complete:[0.12,0.15] },
+  complexe: { partielle:[0.12,0.15], complete:[0.15,0.20] }
+};
+
+const ZONE_MULTI = { province:1.0, idf:1.22, difficile:1.32 };
+const NIVEAUX_MULTI = { 1:1.0, 2:1.04, 3:1.09, 4:1.14, 5:1.20 };
+
+const PRESTA_TAGS = {
+  eco:      ['Matériaux standards','Sans sur-mesure','Économies de volume','Ossature bois / béton courant'],
+  standard: ['Matériaux de marché','Menuiseries PVC / ALU standard','Isolation RE2020','Finitions courantes'],
+  premium:  ['Architecte + BE structure','Menuiseries ALU haut de gamme','ITE soignée','Revêtements qualitatifs'],
+  luxe:     ['Matériaux nobles','Toiture végétalisée / zinc','Domotique','Sur-mesure intégral']
+};
+
+let state = {
+  type:'maison', surface:180, niveaux:2, zone:'province',
+  presta:'eco', complexite:'simple', mission:'partielle', etudes:3
+};
+
+function fmt(n){ return new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n)) }
+function fmtK(n){ 
+  if(n>=1000000) return (n/1000000).toFixed(1).replace('.',',') + ' M€';
+  if(n>=1000) return Math.round(n/1000) + ' k€';
+  return fmt(n)+' €';
+}
+
+function calcul(){
+  const cc_base = PRIX_CC[state.type][state.presta];
+  const zm = ZONE_MULTI[state.zone];
+  const nm = NIVEAUX_MULTI[state.niveaux];
+  const so = RATIO_SO[state.presta];
+  const s = state.surface;
+  const hon = HONORAIRES[state.complexite][state.mission];
+  const etpct = state.etudes / 100;
+
+  const cc_min = cc_base[0] * zm * nm;
+  const cc_max = cc_base[1] * zm * nm;
+
+  const tcc_min = cc_min * so;
+  const tcc_max = cc_max * so;
+
+  const trav_min = tcc_min * s;
+  const trav_max = tcc_max * s;
+
+  const archi_min = trav_min * hon[0];
+  const archi_max = trav_max * hon[1];
+
+  const et_min = trav_min * etpct;
+  const et_max = trav_max * etpct;
+
+  const tot_min = trav_min + archi_min + et_min;
+  const tot_max = trav_max + archi_max + et_max;
+
+  document.getElementById('r-cc').innerHTML =
+    `<span style="font-style:italic;font-size:13px;color:rgba(255,255,255,.45);margin-right:4px">${fmt(cc_min)} – ${fmt(cc_max)}</span> €/m²`+
+    `<span class="unit">${fmtK(cc_min*s)} – ${fmtK(cc_max*s)}</span>`;
+
+  document.getElementById('r-tcc').innerHTML =
+    `<span style="font-style:italic;font-size:13px;color:rgba(255,255,255,.45);margin-right:4px">${fmt(tcc_min)} – ${fmt(tcc_max)}</span> €/m²`+
+    `<span class="unit">${fmtK(trav_min)} – ${fmtK(trav_max)}</span>`;
+
+  document.getElementById('r-archi').innerHTML =
+    `${fmtK(archi_min)} – ${fmtK(archi_max)}`+
+    `<span class="unit">${(hon[0]*100).toFixed(0)} – ${(hon[1]*100).toFixed(0)} % travaux HT</span>`;
+
+  document.getElementById('r-etudes').innerHTML =
+    `${fmtK(et_min)} – ${fmtK(et_max)}`+
+    `<span class="unit">${state.etudes} % travaux HT</span>`;
+
+  document.getElementById('r-total').innerHTML =
+    `${fmtK(tot_min)} – ${fmtK(tot_max)}`;
+
+  document.getElementById('r-detail').textContent =
+    `${fmt(s)} m² · ${state.niveaux} niveau${state.niveaux>1?'x':''} · ${state.zone==='idf'?'Île-de-France':state.zone==='difficile'?'Zone difficile':'Province'}`;
+}
+
+function makePillGroup(id, key, cb){
+  const el = document.getElementById(id);
+  el.querySelectorAll('.pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      el.querySelectorAll('.pill').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      state[key] = btn.dataset.val;
+      if(cb) cb(btn.dataset.val);
+      calcul();
+    });
+  });
+}
+
+function updateArchiLabel(){
+  const h = HONORAIRES[state.complexite][state.mission];
+  document.getElementById('archi-pct').textContent =
+    `${(h[0]*100).toFixed(0)} – ${(h[1]*100).toFixed(0)} %`;
+}
+
+function updatePrestaTags(val){
+  const tl = document.getElementById('presta-tags');
+  tl.innerHTML = PRESTA_TAGS[val].map(t =>
+    `<span class="tag active">${t}</span>`
+  ).join('');
+}
+
+function bindRange(id, key, outId, suffix, decimals){
+  const el = document.getElementById(id);
+  const out = document.getElementById(outId);
+  function update(){
+    const mn=parseFloat(el.min), mx=parseFloat(el.max), v=parseFloat(el.value);
+    const pct=((v-mn)/(mx-mn)*100).toFixed(1)+'%';
+    el.style.setProperty('--pct',pct);
+    el.style.background=`linear-gradient(to right,var(--accent) 0%,var(--accent) ${pct},var(--border) ${pct},var(--border) 100%)`;
+    out.textContent = decimals ? parseFloat(v).toFixed(1) : v;
+    state[key] = parseFloat(v);
+    calcul();
+  }
+  el.addEventListener('input', update);
+  update();
+}
+
+makePillGroup('type-pills','type');
+makePillGroup('zone-pills','zone');
+makePillGroup('presta-pills','presta', updatePrestaTags);
+makePillGroup('complexite-pills','complexite', () => { updateArchiLabel(); calcul(); });
+makePillGroup('mission-pills','mission', () => { updateArchiLabel(); calcul(); });
+
+bindRange('surface','surface','surface-val','m²',false);
+bindRange('niveaux','niveaux','niveaux-val','niveaux',false);
+bindRange('etudes','etudes','etudes-val','%',true);
+
+updatePrestaTags('eco');
+updateArchiLabel();
+calcul();
+</script>
+</body>
+</html>
